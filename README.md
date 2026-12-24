@@ -1,10 +1,10 @@
 # 📄 Document Q&A — AI-Powered Document Assistant
 
-**Turn your documents into knowledge. Ask questions. Get intelligent answers.**
+**Chat with your documents. Find information faster. Get AI-generated answers with source citations.**
 
-Document Q&A is a full-stack AI application that enables users to upload documents and interact with their content through natural-language conversations.
+Document Q&A is a full-stack AI application that allows users to upload documents and interact with their content through natural-language conversations.
 
-Built on **Retrieval-Augmented Generation (RAG)**, the application combines Google Gemini, ChromaDB, and FastAPI to retrieve relevant information and generate context-aware answers with source citations.
+Built using **Retrieval-Augmented Generation (RAG)**, Google Gemini, FastAPI, and ChromaDB, the application retrieves relevant information from uploaded documents and generates context-aware answers supported by source references.
 
 No login. No registration. Just upload, ask, and explore.
 
@@ -12,17 +12,17 @@ No login. No registration. Just upload, ask, and explore.
 
 ## ✨ Features
 
-- **Multi-Format Document Support:** Upload PDF, DOCX, TXT, and Markdown files.
-- **AI-Powered Q&A:** Ask natural-language questions about uploaded documents.
-- **Retrieval-Augmented Generation:** Retrieve relevant document chunks before generating answers.
-- **Semantic Search:** Find relevant information using vector similarity search.
-- **Source Citations:** Display supporting document excerpts and page references where available.
-- **Anonymous Sessions:** Start using the application without creating an account.
-- **Session Isolation:** Keep documents and conversations separated between sessions.
+- **Multi-Format Document Upload:** Supports PDF, DOCX, TXT, and Markdown files.
+- **AI-Powered Question Answering:** Ask questions about uploaded documents using natural language.
+- **Retrieval-Augmented Generation:** Retrieves relevant document content before generating responses.
+- **Semantic Search:** Finds relevant information using vector similarity search.
+- **Source Citations:** Provides supporting document excerpts and page references where available.
+- **Anonymous Access:** Use the application without creating an account.
+- **Session Isolation:** Keeps documents, embeddings, and conversations separated between sessions.
 - **Document Management:** Upload, view, and delete documents.
-- **Session Cleanup:** Remove session documents, embeddings, and conversation history.
+- **Session Cleanup:** Remove session-specific documents, vectors, and chat history.
 - **Asynchronous Backend:** Built with FastAPI and asynchronous database operations.
-- **Dockerized Deployment:** Run the complete application using Docker Compose.
+- **Docker Deployment:** Run the complete application using Docker Compose.
 
 ---
 
@@ -33,8 +33,7 @@ No login. No registration. Just upload, ask, and explore.
 | Backend | Python 3.11+, FastAPI, Uvicorn |
 | Frontend | React.js, Vite, JavaScript |
 | Styling | Tailwind CSS |
-| LLM | Google Gemini API |
-| Embeddings | Google Gemini |
+| LLM & Embeddings | Google Gemini API |
 | Vector Database | ChromaDB |
 | Relational Database | PostgreSQL 16 |
 | ORM | SQLAlchemy 2.0 |
@@ -48,66 +47,55 @@ No login. No registration. Just upload, ask, and explore.
 
 ## 🏗️ System Architecture
 
-The application follows a modular architecture that separates document ingestion, embedding generation, vector retrieval, metadata persistence, and AI response generation.
+The application follows a modular architecture that separates document ingestion, text processing, embedding generation, vector retrieval, metadata persistence, and AI response generation.
 
 ### 1. Document Ingestion Pipeline
 
-1. **Upload:** Users upload PDF, DOCX, TXT, or Markdown files.
-2. **Text Extraction:** FastAPI extracts document content using format-specific parsers.
-3. **Chunking:** Extracted text is divided into smaller overlapping chunks.
-4. **Embedding Generation:** Google Gemini generates vector embeddings for each chunk.
-5. **Vector Storage:** Chunks and embeddings are stored in ChromaDB.
-6. **Metadata Storage:** Document information and processing status are persisted in PostgreSQL.
+1. **Upload:** Users upload PDF, DOCX, TXT, or Markdown documents.
+2. **Text Extraction:** The backend extracts document content using format-specific parsers.
+3. **Chunking:** Extracted text is divided into smaller overlapping chunks while preserving page information where available.
+4. **Embedding Generation:** Google Gemini generates vector embeddings for document chunks.
+5. **Vector Storage:** Document chunks and embeddings are stored in ChromaDB with associated metadata.
+6. **Metadata Persistence:** Document information and processing status are stored in PostgreSQL.
 
 ### 2. Question Answering Pipeline
 
 1. The user submits a natural-language question.
-2. The backend generates an embedding for the query.
+2. The backend generates an embedding for the question.
 3. ChromaDB performs similarity search to retrieve relevant document chunks.
 4. Retrieval is filtered using the current session ID.
-5. Relevant context is assembled into a grounded prompt.
-6. Google Gemini generates an answer using the retrieved content.
+5. Relevant document content is assembled into a grounded prompt.
+6. Google Gemini generates an answer using the retrieved context.
 7. The application returns the answer with supporting source citations.
 
 ### Architecture Diagram
 
-```text
-                  USER
-                    |
-                    v
-              React Frontend
-                    |
-                    v
-               FastAPI API
-                    |
-           +--------+--------+
-           |                 |
-           v                 v
-     Document Upload    User Question
-           |                 |
-           v                 v
-     Text Extraction    Query Embedding
-           |                 |
-           v                 v
-        Chunking        ChromaDB Search
-           |                 |
-           v                 v
-    Gemini Embeddings  Relevant Chunks
-           |                 |
-           v                 v
-        ChromaDB       Context Assembly
-                             |
-                             v
-                         Gemini LLM
-                             |
-                             v
-                      Answer + Citations
-                             |
-                             v
-                       React Chat UI
+```mermaid
+flowchart TD
+    A[User] --> B[React Frontend]
+    B --> C[FastAPI Backend]
 
-              PostgreSQL
-          Document & Chat Metadata
+    C --> D[Document Upload]
+    C --> E[Question Submission]
+
+    D --> F[Text Extraction]
+    F --> G[Text Chunking]
+    G --> H[Gemini Embeddings]
+    H --> I[(ChromaDB)]
+
+    D --> J[(PostgreSQL Metadata)]
+
+    E --> K[Query Embedding]
+    K --> L[Similarity Search]
+    I --> L
+
+    L --> M[Relevant Document Chunks]
+    M --> N[Grounded Prompt]
+    N --> O[Google Gemini LLM]
+    O --> P[Answer + Citations]
+    P --> B
+
+    C --> J
 ```
 
 ---
@@ -118,17 +106,18 @@ Document Q&A uses an ephemeral, session-based architecture to provide independen
 
 ### How It Works
 
-- A unique UUID-based `session_id` is generated when the application loads.
+- A unique UUID-based `session_id` is generated by the frontend when the application loads.
 - The session ID is maintained in frontend memory.
 - API requests include the `X-Session-Id` HTTP header.
-- PostgreSQL associates document and conversation records with the session.
+- PostgreSQL associates documents and conversation records with the corresponding session.
 - ChromaDB stores session identifiers in vector metadata.
-- Similarity searches are filtered by the active session ID.
-- Clearing a session removes its associated documents, vectors, and chat messages.
+- Similarity searches are filtered using the active session ID.
+- Refreshing or closing the application starts a new session.
+- The **Clear Session** operation removes the current session's documents, vectors, and chat history.
 
-**Design principle:** Every visitor gets an independent workspace without the overhead of account registration.
+**Design principle:** Every visitor gets an independent workspace without the overhead of traditional account registration.
 
-> Note: Session isolation is an application-level data separation mechanism, not a replacement for production-grade authentication and authorization.
+> **Note:** Session isolation provides application-level data separation. It is not a replacement for production-grade authentication and authorization.
 
 ---
 
@@ -136,11 +125,11 @@ Document Q&A uses an ephemeral, session-based architecture to provide independen
 
 ### PostgreSQL — Metadata Storage
 
-PostgreSQL stores document information and conversation history.
+PostgreSQL stores lightweight application metadata and conversation history.
 
 **Documents Table**
 
-| Field | Description |
+| Column | Description |
 |---|---|
 | id | Unique document UUID |
 | session_id | Anonymous session identifier |
@@ -154,14 +143,14 @@ PostgreSQL stores document information and conversation history.
 
 **Chat Messages Table**
 
-| Field | Description |
+| Column | Description |
 |---|---|
 | id | Unique message UUID |
 | session_id | Anonymous session identifier |
 | role | User or assistant |
 | content | Message content |
 | citations | Citation metadata stored as JSONB |
-| created_at | Message timestamp |
+| created_at | Message creation timestamp |
 
 ### ChromaDB — Vector Storage
 
@@ -177,13 +166,13 @@ Each vector record contains:
 - Page number, where available.
 - Chunk index.
 
-Session-based metadata filtering ensures that retrieval is restricted to the active session.
+Session-based metadata filtering ensures that document retrieval is restricted to the active session.
 
 ---
 
-## 🔌 REST API Endpoints
+## 🔌 REST API
 
-Base URL: `/api/v1`
+**Base URL:** `/api/v1`
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -254,6 +243,8 @@ Document_QnA/
 │
 ├── docker-compose.yml
 ├── .env.example
+├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
@@ -263,11 +254,12 @@ Document_QnA/
 
 ### Prerequisites
 
-Ensure you have the following installed:
+Make sure you have the following installed:
 
 - Python 3.11 or higher
 - Node.js and npm
-- Docker and Docker Compose
+- Docker Desktop or Docker Engine
+- Docker Compose
 - Google Gemini API key
 
 ### 1. Clone the Repository
@@ -280,23 +272,35 @@ cd Document_QnA
 
 ### 2. Configure Environment Variables
 
-Create a local environment file:
+Create your environment file from the provided example.
+
+**Windows:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux/macOS:**
 
 ```bash
 cp .env.example .env
 ```
 
-Configure your Google Gemini API key and other required settings according to `.env.example`.
+Open `.env` and configure your Gemini API key:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key
+GEMINI_API_KEY=your-gemini-api-key-here
 ```
 
-**Important:** Never commit your actual `.env` file or expose API credentials in the frontend.
+The example configuration also provides PostgreSQL, ChromaDB, model, upload-size, and CORS settings.
 
-### 3. Run with Docker Compose
+For Docker deployment, Docker Compose automatically configures the internal PostgreSQL and ChromaDB service addresses.
 
-Build and start the application:
+**Important:** Never commit your actual `.env` file or expose API credentials in frontend code.
+
+### 3. Start the Application
+
+Build and start all services:
 
 ```bash
 docker compose up --build
@@ -304,42 +308,72 @@ docker compose up --build
 
 Docker Compose starts the following services:
 
-- PostgreSQL 16
-- ChromaDB
-- FastAPI Backend
-- React Frontend with Nginx
+| Service | Purpose |
+|---|---|
+| PostgreSQL | Stores document and chat metadata |
+| ChromaDB | Stores document embeddings and chunks |
+| Backend | FastAPI application and RAG orchestration |
+| Frontend | React application served through Nginx |
 
-Access the application using the frontend port configured in `docker-compose.yml`.
+The backend Docker startup command automatically applies database migrations before starting Uvicorn.
 
-### 4. Access API Documentation
+### 4. Access the Application
 
-Once the backend is running:
+Once all services are running:
 
-```text
-http://localhost:8000/docs
+| Service | URL |
+|---|---|
+| Frontend | http://localhost |
+| Backend API | http://localhost:8000 |
+| Swagger API Documentation | http://localhost:8000/docs |
+
+Nginx serves the frontend and proxies `/api/` requests to the FastAPI backend.
+
+### 5. Stop the Application
+
+```bash
+docker compose down
 ```
 
-FastAPI provides interactive API documentation through Swagger UI.
+To remove the PostgreSQL and ChromaDB persistent volumes as well:
 
-### 5. Run Locally Without Docker (Optional)
+```bash
+docker compose down -v
+```
 
-**Backend**
+**Warning:** The second command permanently deletes the Docker-managed database and vector-store volumes.
+
+---
+
+## 💻 Local Development Without Docker
+
+Docker Compose is the recommended way to run the complete application.
+
+For independent backend development, PostgreSQL and the required ChromaDB storage must be available.
+
+### Backend Setup
+
+Navigate to the backend directory:
 
 ```bash
 cd backend
+```
 
+Create a virtual environment:
+
+```bash
 python -m venv venv
 ```
 
-Activate the virtual environment.
+Activate it.
 
-Windows:
+**Windows:**
 
-```bash
-venv\Scripts\activate
+```powershell
+venv\Scripts\Activate.ps1
 ```
 
-Linux/macOS:
+**Linux/macOS:**
 
 ```bash
 source venv/bin/activate
@@ -351,29 +385,63 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
+Configure `.env` for local development. The provided example uses:
+
+- PostgreSQL at `localhost:5432`.
+- ChromaDB persistent mode.
+- Local ChromaDB storage at `./data/chroma`.
+
+Apply database migrations:
+
+```bash
+alembic upgrade head
+```
+
 Start the backend:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-**Frontend**
+Backend API documentation:
+
+```text
+http://localhost:8000/docs
+```
+
+### Frontend Setup
+
+Open another terminal and navigate to the frontend directory:
 
 ```bash
 cd frontend
+```
 
+Install dependencies:
+
+```bash
 npm install
+```
 
+Start the Vite development server:
+
+```bash
 npm run dev
 ```
 
-For local development, configure the backend, database, and ChromaDB connection settings appropriately.
+The frontend development server runs at the Vite-configured local address, typically:
+
+```text
+http://localhost:5173
+```
+
+Ensure the backend CORS configuration allows the frontend development origin.
 
 ---
 
 ## 🧪 Testing & Verification
 
-Run backend tests:
+### Backend Tests
 
 ```bash
 cd backend
@@ -381,32 +449,46 @@ cd backend
 pytest
 ```
 
-Build the frontend:
+### Frontend Production Build
 
 ```bash
 cd frontend
 
+npm install
+
 npm run build
 ```
 
-Validate Docker Compose:
+### Docker Compose Validation
+
+From the repository root:
 
 ```bash
 docker compose config
 ```
 
-The backend test suite is designed to cover document parsing, chunking, ingestion, question answering, and session cleanup using appropriate test configurations and mocked Gemini interactions.
+These commands provide checks for backend tests, frontend compilation, and Docker Compose configuration.
 
 ---
 
 ## 🔒 Security & Privacy Considerations
 
 - No user registration or account credentials are required.
-- Session-based filtering separates document retrieval between application sessions.
+- Session-based filtering separates document retrieval between sessions.
 - Gemini API credentials are maintained on the backend.
-- Database credentials should be managed through environment variables.
+- Database credentials should be configured through environment variables.
 - The application does not implement traditional user authentication.
-- Production deployments should additionally implement secure session handling, upload validation, file size limits, rate limiting, and appropriate data retention policies.
+- Anonymous session IDs should not be treated as authentication credentials.
+
+For production deployments, consider implementing:
+
+- Server-side session validation.
+- File type and content validation.
+- Upload size restrictions.
+- API rate limiting.
+- Secure session handling.
+- Appropriate data retention and cleanup policies.
+- HTTPS and secure deployment configuration.
 
 ---
 
@@ -417,9 +499,9 @@ The backend test suite is designed to cover document parsing, chunking, ingestio
 - [ ] Reranking retrieved document chunks.
 - [ ] Support for additional document formats.
 - [ ] Improved document preview and navigation.
-- [ ] Configurable chunking and retrieval strategies.
+- [ ] Configurable chunking and retrieval parameters.
 - [ ] Conversation export.
-- [ ] Advanced logging and performance monitoring.
+- [ ] Advanced logging and monitoring.
 - [ ] Enhanced production-grade session security.
 
 ---
@@ -437,7 +519,7 @@ This project demonstrates practical implementation of:
 - Session-based data isolation.
 - Database migrations and ORM design.
 - Docker-based multi-service deployment.
-- Automated backend testing.
+- Backend testing and frontend build verification.
 
 ---
 
@@ -445,7 +527,9 @@ This project demonstrates practical implementation of:
 
 This project is licensed under **The Unlicense**.
 
-This means the software is dedicated to the public domain to the extent permitted by applicable law. You are free to use, modify, distribute, and commercialize it without requiring permission.
+The Unlicense dedicates the work to the public domain to the extent permitted by applicable law.
+
+You are free to use, copy, modify, publish, distribute, and commercialize this software without restrictions.
 
 See the [LICENSE](LICENSE) file for the complete license text.
 
@@ -456,10 +540,10 @@ See the [LICENSE](LICENSE) file for the complete license text.
 **Kushagra Sharma**
 
 - GitHub: [@Kuska3](https://github.com/Kuska3)
-- Project: [Document_QnA](https://github.com/Kuska3/Document_QnA)
+- Repository: [Document_QnA](https://github.com/Kuska3/Document_QnA)
 
 ---
 
 **Built with Python, FastAPI, React, Google Gemini, PostgreSQL, and ChromaDB.**
 
-⭐ If you find this project useful, consider giving the repository a star!
+If you find this project useful, consider giving the repository a ⭐.

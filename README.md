@@ -430,13 +430,6 @@ Contributions, issues, and feature requests are welcome.
 3. Commit your changes.
 4. Push the branch.
 5. Open a Pull Request.
-
-## 📄 License
-
-This project is available under the MIT License.
-
-Add a `LICENSE` file to the repository if you intend to distribute it under this license.
-
 ---
 
 **Built with Python, FastAPI, React, Google Gemini, PostgreSQL, and ChromaDB.**

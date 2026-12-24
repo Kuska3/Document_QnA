@@ -1,18 +1,62 @@
+# =========================
 # Python
+# =========================
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
 
-# Node / Frontend
+# =========================
+# Node.js / Frontend
+# =========================
 node_modules/
+frontend/node_modules/
 frontend/dist/
+frontend/.vite/
+npm-debug.log*
 
-# Environment & local data
+# =========================
+# Environment & Secrets
+# =========================
 .env
+.env.*
+!.env.example
+
+# =========================
+# Local Data & Uploads
+# =========================
 data/
 backend/data/
+uploads/
+backend/uploads/
 
-# OS / Editor
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+# =========================
+# OS Files
+# =========================
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# =========================
+# IDE / Editor
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# Testing & Coverage
+# =========================
+.coverage
+htmlcov/
